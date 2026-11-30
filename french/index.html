@@ -943,6 +943,22 @@ h2{max-width:none!important}
 .vf-why{margin:10px 0 4px!important}
 .q-center .lead{max-width:none!important}
 .q-center h1{margin-bottom:10px}
+
+/* hot baguette v2 */
+.hb-grid{display:grid;grid-template-columns:560px 1fr;gap:60px;align-items:start;margin-top:4px}
+.hb-left{display:flex;flex-direction:column;align-items:center;gap:16px}
+.t-hb .hbcircle{width:300px;height:300px;font-size:160px;transition:border-color .3s}
+.hbcircle.stop{border-color:var(--pink)!important;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+.hb-status{font:700 36px var(--display);color:var(--chalk);text-align:center;min-height:50px}
+.hb-status b{color:var(--yel)}
+.hb-right{display:flex;flex-direction:column;gap:18px}
+.hb-right .hb-rules{flex-direction:column;align-items:flex-start;gap:12px}
+.hb-right .hb-rules span{font-size:32px}
+.t-hb .stopcard{display:block;visibility:hidden;min-width:0;text-align:left;min-height:190px}
+.t-hb .stopcard.on{visibility:visible}
+.t-hb .heard{min-height:40px}
+.award{color:var(--chalk)!important}
 </style>
 </head>
 <body>
@@ -1007,12 +1023,17 @@ h2{max-width:none!important}
   <section class="slide t-hb" data-st="2" data-score="1" data-notes="<b>Jaloliddin:</b> Hot Baguette! Pass a baguette (real or paper) around the class while 'Frère Jacques' plays. When the music stops, whoever holds it must say the English phrase in French. Tap Show answer to hear it, then give the point to their team. Diyor presses the buttons.">
     <p class="step">Station 2 · Game</p>
     <h2>Hot baguette</h2>
-    <div class="hb-stage">
-      <div class="hbcircle" id="hbc"><span id="hbe">🥖</span></div>
-      <div class="hb-rules"><span>🎵 Music: pass it on</span><span>✋ Music stops: say it in French</span><span>⭐ Correct: a point</span></div>
-      <div class="stopcard" id="hbcard"><small>Say it in French:</small><b id="hben">Hello!</b><span class="fr say" id="hbfr" data-say="">Bonjour !</span></div>
-      <div class="row hb-btns"><button class="btn red" id="hbstart">▶ Start music</button><button class="btn sun" id="hbshow">Show answer</button></div>
-      <p class="heard" id="hbaward"></p>
+    <div class="hb-grid">
+      <div class="hb-left">
+        <div class="hbcircle" id="hbc"><span id="hbe">🥖</span></div>
+        <p class="hb-status" id="hbstatus">Tap <b>Start music</b> and pass the baguette!</p>
+        <div class="row hb-btns"><button class="btn red" id="hbstart">▶ Start music</button><button class="btn sun" id="hbshow">Show answer</button></div>
+      </div>
+      <div class="hb-right">
+        <div class="hb-rules"><span>🎵 Music plays: pass the baguette</span><span>✋ Music stops: the holder says it in French</span><span>⭐ Correct: a point for the team</span></div>
+        <div class="stopcard" id="hbcard"><small>Say it in French:</small><b id="hben">Hello!</b><span class="fr say" id="hbfr" data-say="">Bonjour !</span></div>
+        <p class="heard" id="hbaward"></p>
+      </div>
     </div>
   </section>
 
@@ -1241,24 +1262,34 @@ document.querySelectorAll("[data-say]").forEach(b=>b.addEventListener("click",e=
   if(b.classList.contains("vowel")){b.classList.add("lit");setTimeout(()=>b.classList.remove("lit"),600)}
 }));
 
-/* ---------- activity 1: hot baguette ---------- */
+/* ---------- activity 1: hot baguette (v2) ---------- */
 const HBQ=[["Hello!","Bonjour !"],["Thank you","Merci"],["Please","S'il vous plaît"],["How are you?","Comment ça va ?"],["I'm good","Ça va bien"],["Where is the toilet?","Où sont les toilettes ?"],["Goodbye!","Au revoir !"],["Thank you very much!","Merci beaucoup !"]];
-let actx=null,hbTimer=null,hbStop=null,hbQ=null;const hbc=document.getElementById("hbc"),hbcard=document.getElementById("hbcard");
+let actx=null,master=null,hbTimer=null,hbStop=null,hbQ=null,hbPlaying=false;
+const hbc=document.getElementById("hbc"),hbcard=document.getElementById("hbcard"),hbBtn=document.getElementById("hbstart"),hbStat=document.getElementById("hbstatus");
 const TUNE=[[60,1],[62,1],[64,1],[60,1],[60,1],[62,1],[64,1],[60,1],[64,1],[65,1],[67,2],[64,1],[65,1],[67,2],[67,.5],[69,.5],[67,.5],[65,.5],[64,1],[60,1],[67,.5],[69,.5],[67,.5],[65,.5],[64,1],[60,1],[60,1],[55,1],[60,2],[60,1],[55,1],[60,2]];
-function note(m,t,d){const o=actx.createOscillator(),g=actx.createGain(),o2=actx.createOscillator();o.type="square";o2.type="triangle";
-  const f=440*Math.pow(2,(m-69)/12);o.frequency.value=f;o2.frequency.value=f*2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d*.95);
-  o.connect(g);o2.connect(g);g.connect(actx.destination);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}
-function hbPlay(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();actx.resume();
-  hbcard.classList.remove("on");document.getElementById("hbaward").textContent="";hbc.classList.add("go");
-  const beat=.28;let t=actx.currentTime+.05,k=0;const endAt=6+Math.random()*9;let total=0;
-  const sched=()=>{while(t<actx.currentTime+.6){const [m,b]=TUNE[k%TUNE.length];note(m,t,b*beat);t+=b*beat;k++}};
-  sched();hbTimer=setInterval(sched,200);clearTimeout(hbStop);hbStop=setTimeout(hbHalt,endAt*1000)}
-function hbHalt(){clearInterval(hbTimer);hbTimer=null;hbc.classList.remove("go");try{actx.suspend()}catch(e){}
+function ensureAudio(){if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=.5;
+  const lp=actx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;master.connect(lp);lp.connect(actx.destination)}
+  if(actx.state!=="running")actx.resume();return actx}
+function note(m,t,d){const f=440*Math.pow(2,(m-69)/12),g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.03);g.gain.setValueAtTime(.3,t+d*.6);g.gain.exponentialRampToValueAtTime(.001,t+d*.97);g.connect(master);
+  [[-6,"sawtooth"],[6,"sawtooth"],[0,"square"]].forEach(([det,type])=>{const o=actx.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det;o.connect(g);o.start(t);o.stop(t+d)});
+  if(m%12===0){const b=actx.createOscillator(),bg=actx.createGain();b.type="triangle";b.frequency.value=f/2;bg.gain.setValueAtTime(.25,t);bg.gain.exponentialRampToValueAtTime(.001,t+d);b.connect(bg);bg.connect(master);b.start(t);b.stop(t+d)}}
+function stopSound(){const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type="sawtooth";o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(90,t+.45);
+  g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(master);o.start(t);o.stop(t+.5)}
+function hbPlay(){ensureAudio();hbPlaying=true;hbcard.classList.remove("on","reveal");document.getElementById("hbaward").textContent="";hbc.classList.add("go");hbc.classList.remove("stop");
+  hbBtn.textContent="⏸ Stop music";hbStat.innerHTML="🎵 <b>Pass the baguette!</b> Quick, quick!";document.getElementById("hbe").textContent="🥖";
+  const beat=.3;let t=actx.currentTime+.08,k=0;const endAt=7+Math.random()*9;
+  const sched=()=>{while(t<actx.currentTime+.7){const [m,b]=TUNE[k%TUNE.length];note(m,t,b*beat);t+=b*beat;k++}};
+  sched();clearInterval(hbTimer);hbTimer=setInterval(sched,150);clearTimeout(hbStop);hbStop=setTimeout(hbHalt,endAt*1000)}
+function hbHalt(){if(!hbPlaying)return;hbPlaying=false;clearInterval(hbTimer);hbTimer=null;clearTimeout(hbStop);hbc.classList.remove("go");hbc.classList.add("stop");
+  try{master.gain.setValueAtTime(0,actx.currentTime);setTimeout(()=>{master.gain.setValueAtTime(.5,actx.currentTime)},120);setTimeout(stopSound,140)}catch(e){}
   let n;do{n=HBQ[Math.floor(Math.random()*HBQ.length)]}while(hbQ&&n[0]===hbQ[0]);hbQ=n;
   document.getElementById("hben").textContent=n[0];const fr=document.getElementById("hbfr");fr.textContent=n[1];fr.dataset.say=n[1];
-  hbcard.classList.add("on");hbcard.classList.remove("reveal");document.getElementById("hbe").textContent="🛑";setTimeout(()=>document.getElementById("hbe").textContent="🥖",1500)}
-document.getElementById("hbstart").onclick=e=>{e.stopPropagation();if(hbTimer){hbHalt();return}hbPlay()};
-document.getElementById("hbshow").onclick=e=>{e.stopPropagation();if(!hbQ)return;hbcard.classList.add("reveal");say(hbQ[1]);const a=document.getElementById("hbaward");a.textContent="";a.className="heard ok";teamAward(a)};
+  hbcard.classList.add("on");document.getElementById("hbe").textContent="✋";hbBtn.textContent="▶ Play again";
+  hbStat.innerHTML="✋ <b>STOP!</b> Who has the baguette? Say it in French!"}
+hbBtn.onclick=e=>{e.stopPropagation();hbPlaying?hbHalt():hbPlay()};
+document.getElementById("hbshow").onclick=e=>{e.stopPropagation();if(!hbQ){hbStat.innerHTML="Play the music first 🎵";return}hbcard.classList.add("reveal");say(hbQ[1]);
+  const a=document.getElementById("hbaward");a.textContent="";a.className="heard ok";teamAward(a)};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&hbPlaying)hbHalt()});
 
 /* ---------- features ---------- */
 const trick=document.getElementById("trick");
